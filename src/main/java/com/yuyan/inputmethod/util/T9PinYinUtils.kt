@@ -256,6 +256,9 @@ object T9PinYinUtils {
         pinyinMap.put("AGTAMG", "chuang")
         pinyinMap.put("PGTAMG", "shuang")
         pinyinMap.put("WGTAMG", "zhuang")
+        // loeng
+        pinyinMap.put("PJ","sj")
+        pinyinMap.put("PP","rq")
     }
 
     /**

@@ -9,6 +9,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
+
 /**
  * 时间工具类
  */
@@ -35,9 +36,10 @@ object TimeUtils {
                 if (gregorianFestival?.isNotEmpty() == true) data.addAll(gregorianFestival)
             } else {
                 val today = LocalDate.now()
+                val year = today.dayOfYear
                 val dayOfMonth = today.dayOfMonth
                 val month = today.monthValue
-                data.add("${month}月${dayOfMonth}日")
+                data.add("${year}年${month}月${dayOfMonth}日")
             }
         }
         return data

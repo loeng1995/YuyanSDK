@@ -11,10 +11,10 @@
         android:singleLine="true"
         android:ellipsize="none"
         android:gravity="center"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp"/>
+        android:paddingStart="35dp"
+        android:paddingEnd="35dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="18dp"/>
     <TextView
         android:id="@+id/tv_sdb_symbols_item"
         android:layout_width="wrap_content"

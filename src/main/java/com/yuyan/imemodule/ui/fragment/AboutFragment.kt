@@ -91,7 +91,16 @@ class AboutFragment : PreferenceFragmentCompat() {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                 }
                 addPreference(R.string.build_time, BuildConfig.AppBuildTime)
-
+                addPreference("重构作者","Loeng")
+                addPreference("联系作者","WeChat：loeng1995")
+                addPreference("联系邮箱","loeng1995@qq.com") {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "message/rfc822"
+                        putExtra(Intent.EXTRA_EMAIL, arrayOf("loeng1995@qq.com"))
+                        putExtra(Intent.EXTRA_SUBJECT, "语燕输入法反馈")
+                    }
+                    startActivity(Intent.createChooser(intent, "选择邮件应用"))
+                }
             }
 
             addCategory(R.string.app_log) {

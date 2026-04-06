@@ -225,4 +225,10 @@
     <string name="keyboard_style_mod_yuyan">默认</string>
     <string name="keyboard_style_mod_google">谷歌</string>
     <string name="keyboard_style_mod_samsung">三星</string>
+<!-- ... existing strings ... -->
+    <string name="paste_sync_settings">跨设备剪贴板</string>
+    <string name="paste_sync_enable">启用云同步</string>
+    <string name="paste_sync_url">同步服务器地址</string>
+    <string name="paste_sync_api_key">API KEY</string>
+
 </resources>

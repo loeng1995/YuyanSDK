@@ -421,6 +421,9 @@ class InputView(context: Context, service: ImeService) : LifecycleRelativeLayout
         return result
     }
 
+    // 添加一个缓冲区来存储未上屏的数字表达式
+    private var numberBuffer = StringBuilder()
+    
     /**
      * 英文非智能输入处理函数
      */
@@ -440,9 +443,30 @@ class InputView(context: Context, service: ImeService) : LifecycleRelativeLayout
             return true
         } else if (keyCode != 0) {
             sendKeyEvent(keyCode)
-            if(mImeState != ImeState.STATE_IDLE) resetToIdleState()
+            // 数字键盘输入后保持在预测状态，以便检测表达式计算
+            if(InputModeSwitcherManager.isNumberSkb){
+                mImeState = ImeState.STATE_PREDICT
+            } else {
+                if(mImeState != ImeState.STATE_IDLE) resetToIdleState()
+            }
             return true
         } else if (lable.isNotEmpty()) {
+            // 等号键处理：显示计算结果到候选框
+            if(lable == "=" && InputModeSwitcherManager.isNumberSkb) {
+                val textBeforeCursor = service.getTextBeforeCursor(100)
+                if(textBeforeCursor.isNotBlank()) {
+                    val expressionEnd = CustomEngine.parseExpressionAtEnd(textBeforeCursor)
+                    if(!expressionEnd.isNullOrBlank() && expressionEnd.length < 100) {
+                        val result = CustomEngine.expressionCalculator(textBeforeCursor, expressionEnd)
+                        if (result.isNotEmpty()) {
+                            // 显示计算结果和完整公式到候选框
+                            showSymbols(arrayOf(*result, textBeforeCursor + lable))
+                            return true
+                        }
+                    }
+                }
+            }
+            
             if(SymbolPreset.containsKey(lable))commitPairSymbol(lable)
             else commitText(lable)
             return true
@@ -515,6 +539,22 @@ class InputView(context: Context, service: ImeService) : LifecycleRelativeLayout
             updateCandidate()
             return true
         } else if (keyCode != 0) {
+            if(InputModeSwitcherManager.isNumberSkb) {
+                DecodingInfo.inputAction(event)
+                updateCandidate()
+                
+                val textBeforeCursor = service.getTextBeforeCursor(100)
+                if(textBeforeCursor.isNotBlank()) {
+                    val expressionEnd = CustomEngine.parseExpressionAtEnd(textBeforeCursor)
+                    if(!expressionEnd.isNullOrBlank()) {
+                        if(expressionEnd.length < 100) {
+                            val result = CustomEngine.expressionCalculator(textBeforeCursor, expressionEnd)
+                            if (result.isNotEmpty()) showSymbols(result)
+                        }
+                    }
+                }
+                return true
+            }
             if (!DecodingInfo.isCandidatesListEmpty && !DecodingInfo.isAssociate) {
                 chooseAndUpdate()
             }

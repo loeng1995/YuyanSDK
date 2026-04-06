@@ -54,11 +54,11 @@ object CustomEngine {
         val chinesePredictionDate = getInstance().input.chinesePredictionDate.getValue()
         if(chinesePredictionDate) {
             phrases.addAll(DataBaseKT.instance.phraseDao().query(text).map { it.content })
-            val suffixesDate = setOf("rq", "riqi", "7474", "77")
+            val suffixesDate = setOf("rq", "riqi", "7474", "77", "pp")
             if (suffixesDate.any { it == text }) {
                 phrases.addAll(TimeUtils.getData())
             }
-            val suffixesTime = setOf("sj", "shijian", "75", "7445426")
+            val suffixesTime = setOf("sj", "shijian", "75", "7445426", "pj")
             if (suffixesTime.any { it == text }) {
                 phrases.addAll(TimeUtils.getTime())
             }
