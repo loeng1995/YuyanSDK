@@ -7,7 +7,9 @@ import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.yuyan.imemodule.R
@@ -29,6 +31,11 @@ import com.yuyan.imemodule.keyboard.InputView
 import com.yuyan.imemodule.keyboard.KeyboardManager
 import com.yuyan.imemodule.manager.layout.CustomGridLayoutManager
 import com.yuyan.imemodule.singleton.EnvironmentSingleton.Companion.instance
+import com.yuyan.imemodule.utils.PasteSyncUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import splitties.dimensions.dp
 import splitties.views.textResource
 import kotlin.math.ceil
@@ -36,7 +43,7 @@ import kotlin.math.ceil
 /**
  * 粘贴板列表键盘容器
  *
- * 使用RecyclerView实现垂直ListView列表布局。
+ * 使用 RecyclerView 实现垂直 ListView 列表布局。
  */
 @SuppressLint("ViewConstructor")
 class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer(context, inputView) {
@@ -44,7 +51,10 @@ class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer
     private val mRVSymbolsView: SwipeRecyclerView = SwipeRecyclerView(context)
     private var mTVLable: TextView? = null
     private var itemMode:SkbMenuMode? = null
-
+    private var mSyncButtonContainer: LinearLayout? = null
+    private var mBtnUpload: TextView? = null
+    private var mBtnDownload: TextView? = null
+    
     init {
         mPaint.textSize = dp(22f)
         initView(context)
@@ -57,10 +67,152 @@ class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer
             setTextColor(activeTheme.keyTextColor)
             textSize = instance.candidateTextSize
         }
+        
+        // 创建同步按钮容器
+        createSyncButtonContainer(context)
+        
+        // 创建一个垂直的 LinearLayout 来包含按钮和 RecyclerView，避免重叠
+        val mainLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        }
+        
+        // 先添加按钮容器到 LinearLayout 顶部
+        mSyncButtonContainer?.let {
+            mainLayout.addView(it)
+        }
+        
+        // 再添加 RecyclerView 到 LinearLayout 中（在按钮下方）
         mRVSymbolsView.setItemAnimator(null)
-        val layoutParams2 = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        mRVSymbolsView.layoutParams = layoutParams2
-        this.addView(mRVSymbolsView)
+        val recyclerViewParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.MATCH_PARENT
+        )
+        mRVSymbolsView.layoutParams = recyclerViewParams
+        mainLayout.addView(mRVSymbolsView)
+        
+        // 最后将整个 LinearLayout 添加到 ConstraintLayout 中
+        this.addView(mainLayout)
+    }
+    
+    /**
+     * 创建同步按钮容器
+     */
+    private fun createSyncButtonContainer(context: Context) {
+        mSyncButtonContainer = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            visibility = View.GONE // 默认隐藏，启用功能后显示
+        }
+        
+        // 上传按钮 - 使用系统默认样式，自动适配主题
+        mBtnUpload = TextView(context).apply {
+            text = "上传剪贴板"
+            gravity = Gravity.CENTER
+            setTextColor(activeTheme.keyTextColor)
+            textSize = 14f
+            setPadding(dp(15), dp(5), dp(15), dp(5))
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                weight = 1f
+                marginStart = dp(5)
+                marginEnd = dp(5)
+            }
+            setOnClickListener {
+                onUploadClick(context)
+            }
+        }
+        
+        // 下载按钮 - 使用系统默认样式，自动适配主题
+        mBtnDownload = TextView(context).apply {
+            text = "下载剪贴板"
+            gravity = Gravity.CENTER
+            setTextColor(activeTheme.keyTextColor)
+            textSize = 14f
+            setPadding(dp(15), dp(5), dp(15), dp(5))
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                weight = 1f
+                marginStart = dp(5)
+                marginEnd = dp(5)
+            }
+            setOnClickListener {
+                onDownloadClick(context)
+            }
+        }
+        
+        mSyncButtonContainer?.addView(mBtnUpload)
+        mSyncButtonContainer?.addView(mBtnDownload)
+    }
+    
+    /**
+     * 上传按钮点击事件
+     */
+    private fun onUploadClick(context: Context) {
+        val prefs = AppPrefs.getInstance()
+        val url = prefs.internal.pasteSyncUrl.getValue()
+        val apiKey = prefs.internal.pasteSyncApiKey.getValue()
+        
+        // 检查配置是否为空
+        if (url.isBlank()) {
+            Toast.makeText(context, "❌ 请先配置同步服务器地址", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        CoroutineScope(Dispatchers.Main).launch {
+            mBtnUpload?.isEnabled = false
+            mBtnUpload?.text = "上传中..."
+            
+            val result = PasteSyncUtils.uploadToServer(context, url, apiKey)
+            
+            if (result.success) {
+                Toast.makeText(context, "✅ ${result.message} (${result.size} 字节)", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "❌ ${result.message}", Toast.LENGTH_LONG).show()
+            }
+            
+            mBtnUpload?.isEnabled = true
+            mBtnUpload?.text = "上传剪贴板"
+        }
+    }
+    
+    /**
+     * 下载按钮点击事件
+     */
+    private fun onDownloadClick(context: Context) {
+        val prefs = AppPrefs.getInstance()
+        val url = prefs.internal.pasteSyncUrl.getValue()
+        val apiKey = prefs.internal.pasteSyncApiKey.getValue()
+        
+        // 检查配置是否为空
+        if (url.isBlank()) {
+            Toast.makeText(context, "❌ 请先配置同步服务器地址", Toast.LENGTH_LONG).show()
+            return
+        }
+        
+        CoroutineScope(Dispatchers.Main).launch {
+            mBtnDownload?.isEnabled = false
+            mBtnDownload?.text = "下载中..."
+            
+            val result = PasteSyncUtils.downloadFromServer(context, url, apiKey)
+            
+            if (result.success && result.content.isNotEmpty()) {
+                PasteSyncUtils.setClipboardContent(context, result.content)
+                Toast.makeText(context, "✅ 已粘贴到剪贴板 (${result.content.length} 字节)", Toast.LENGTH_SHORT).show()
+                // 刷新剪贴板列表
+                showClipBoardView(itemMode ?: SkbMenuMode.ClipBoard)
+            } else {
+                Toast.makeText(context, "❌ ${result.message}", Toast.LENGTH_LONG).show()
+            }
+            
+            mBtnDownload?.isEnabled = true
+            mBtnDownload?.text = "下载剪贴板"
+        }
     }
 
     /**
@@ -69,6 +221,19 @@ class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer
     fun showClipBoardView(item: SkbMenuMode) {
         CustomConstant.lockClipBoardEnable = false
         itemMode = item
+        
+        // 检查是否启用云同步，显示同步按钮
+        val prefs = AppPrefs.getInstance()
+        val isSyncEnabled = prefs.internal.pasteSyncEnable.getValue()
+        val hasValidConfig = prefs.internal.pasteSyncUrl.getValue().isNotBlank()
+        
+        // 只有启用云同步且有有效配置时才显示按钮
+        mSyncButtonContainer?.visibility = if (isSyncEnabled && hasValidConfig) View.VISIBLE else View.GONE
+        
+        // 设置按钮文字
+        mBtnUpload?.text = "上传剪贴板"
+        mBtnDownload?.text = "下载剪贴板"
+        
         mRVSymbolsView.setHasFixedSize(true)
         val copyContents : MutableList<Clipboard> =
             if(itemMode == SkbMenuMode.ClipBoard) {
