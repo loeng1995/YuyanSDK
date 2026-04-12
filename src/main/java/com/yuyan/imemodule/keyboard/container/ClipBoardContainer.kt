@@ -155,8 +155,8 @@ class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer
      */
     private fun onUploadClick(context: Context) {
         val prefs = AppPrefs.getInstance()
-        val url = prefs.internal.pasteSyncUrl.getValue()
-        val apiKey = prefs.internal.pasteSyncApiKey.getValue()
+        val url = prefs.clipboard.pasteSyncUrl.getValue()
+        val apiKey = prefs.clipboard.pasteSyncApiKey.getValue()
         
         // 检查配置是否为空
         if (url.isBlank()) {
@@ -186,8 +186,8 @@ class ClipBoardContainer(context: Context, inputView: InputView) : BaseContainer
      */
     private fun onDownloadClick(context: Context) {
         val prefs = AppPrefs.getInstance()
-        val url = prefs.internal.pasteSyncUrl.getValue()
-        val apiKey = prefs.internal.pasteSyncApiKey.getValue()
+        val url = prefs.clipboard.pasteSyncUrl.getValue()
+        val apiKey = prefs.clipboard.pasteSyncApiKey.getValue()
         
         // 检查配置是否为空
         if (url.isBlank()) {

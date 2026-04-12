@@ -3,6 +3,7 @@ package com.yuyan.imemodule.prefs
 
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
+import androidx.preference.EditTextPreference
 import androidx.preference.PreferenceScreen
 import com.yuyan.imemodule.view.preference.ManagedPreference
 
@@ -130,5 +131,21 @@ abstract class ManagedPreferenceCategory(
                 isEnabled = it.isEnabled()
             })
         }
+    }
+
+    protected fun string(
+        @StringRes
+        title: Int,
+        key: String,
+        defaultValue: String,
+        @StringRes
+        summary: Int? = null,
+        enableUiOn: (() -> Boolean)? = null
+    ): ManagedPreference.PString {
+        val pref = ManagedPreference.PString(sharedPreferences, key, defaultValue)
+        val ui = ManagedPreferenceUi.EditTextString(title, key, defaultValue, summary, enableUiOn)
+        pref.register()
+        ui.registerUi()
+        return pref
     }
 }

@@ -281,6 +281,21 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         ) {
             clipboardListening.getValue()
         }
+
+        // 添加云同步设置项
+        val titlePasteSync = category(R.string.paste_sync_settings)
+        
+        val pasteSyncEnable = switch(
+            R.string.paste_sync_enable, "paste_sync_enable", false
+        )
+        
+        val pasteSyncUrl = string(
+            R.string.paste_sync_url, "paste_sync_url", ""
+        ) { pasteSyncEnable.getValue() }
+        
+        val pasteSyncApiKey = string(
+            R.string.paste_sync_api_key, "paste_sync_api_key", ""
+        ) { pasteSyncEnable.getValue() }
     }
 
     private val providers = mutableListOf<ManagedPreferenceProvider>()

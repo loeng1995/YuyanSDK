@@ -230,5 +230,6 @@
     <string name="paste_sync_enable">启用云同步</string>
     <string name="paste_sync_url">同步服务器地址</string>
     <string name="paste_sync_api_key">API KEY</string>
+    <string name="not_set">未设置</string>
 
 </resources>

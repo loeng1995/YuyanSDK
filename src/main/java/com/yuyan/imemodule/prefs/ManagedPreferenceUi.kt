@@ -7,6 +7,7 @@ import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
+import com.yuyan.imemodule.R
 import com.yuyan.imemodule.view.preference.DialogSeekBarPreference
 import com.yuyan.imemodule.view.preference.EditTextIntPreference
 import com.yuyan.imemodule.view.preference.ImeSwitchPreference
@@ -165,6 +166,31 @@ abstract class ManagedPreferenceUi<T : Preference>(
             isIconSpaceReserved = false
             isSingleLineTitle = false
             summaryProvider = TwinSeekBarPreference.SimpleSummaryProvider
+        }
+    }
+
+    class EditTextString(
+        @StringRes
+        val title: Int,
+        key: String,
+        val defaultValue: String,
+        @StringRes
+        val summary: Int? = null,
+        enableUiOn: (() -> Boolean)? = null
+    ) : ManagedPreferenceUi<EditTextPreference>(key, enableUiOn) {
+        override fun createUi(context: Context) = EditTextPreference(context).apply {
+            key = this@EditTextString.key
+            isIconSpaceReserved = false
+            isSingleLineTitle = false
+            setDefaultValue(defaultValue)
+            if (this@EditTextString.summary != null)
+                setSummary(this@EditTextString.summary)
+            setTitle(this@EditTextString.title)
+            setDialogTitle(this@EditTextString.title)
+            setSummaryProvider { preference ->
+                val value = preference.getSharedPreferences()?.getString(preference.key, "")
+                value?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.not_set)
+            }
         }
     }
 }
