@@ -36,7 +36,7 @@ object TimeUtils {
                 if (gregorianFestival?.isNotEmpty() == true) data.addAll(gregorianFestival)
             } else {
                 val today = LocalDate.now()
-                val year = today.dayOfYear
+                val year = today.year
                 val dayOfMonth = today.dayOfMonth
                 val month = today.monthValue
                 data.add("${year}年${month}月${dayOfMonth}日")
